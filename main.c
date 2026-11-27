@@ -1,9 +1,8 @@
 #include <stdlib.h>
-#include <stdio.h>
-#include "adivinhacao.h"
+#include "forca.h"
 
 int main(int argc, char **argv)
 {
-    advinhacao();
+    forca();
     return EXIT_SUCCESS;
 }
