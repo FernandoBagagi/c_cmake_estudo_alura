@@ -4,128 +4,168 @@
 
 #include "agrupamento_anagramas.h"
 
+#define MAX_TAM_PALAVRA 1024
+
 int comparar_chars(const void *a, const void *b)
 {
-    return (*(const char *)a - *(const char *)b);
+    const char _a = *(const char *)a;
+    const char _b = *(const char *)b;
+    return (_a > _b) - (_a < _b);
 }
 
-char *ordenar_chars(int tamanho, const char *vetor)
+char *ordenar_chars(size_t tamanho, const char *vetor)
 {
 
-    char *ordenado = (char *)malloc((tamanho + 1) * sizeof(char));
+    if (vetor == NULL)
+    {
+        return NULL;
+    }
+
+    char *ordenado = malloc((tamanho + 1) * sizeof(char));
 
     if (ordenado == NULL)
     {
         return NULL;
     }
 
-    strcpy(ordenado, vetor);
+    memcpy(ordenado, vetor, tamanho);
+    ordenado[tamanho] = '\0';
 
     qsort(ordenado, tamanho, sizeof(char), comparar_chars);
 
     return ordenado;
 }
 
-int calcular_hash(int tamanho, const char *vetor) {
-
-    int hash = 0;
-
-    for (int i = 0; i < tamanho; i++) {
-        hash += (vetor[i] << i);
-    }
-
-    return hash;
-
-}
-
 int comparar_palavra_anagrama(const void *a, const void *b)
 {
-    return (((const palavra_anagrama *)a)->hash_anagrama - ((const palavra_anagrama *)b)->hash_anagrama);
+    const PALAVRA_ASSINATURA *_a = a;
+    const PALAVRA_ASSINATURA *_b = b;
+    return strcmp(_a->assinatura, _b->assinatura);
 }
 
-palavra_anagrama *ordenar_palavra_anagrama(int tamanho, const palavra_anagrama *vetor)
+void agrupar_anagramas(int tamanho_vetor_palavras, char **vetor_palavras)
 {
-    palavra_anagrama *ordenado = (palavra_anagrama *)malloc(tamanho * sizeof(palavra_anagrama));
 
-    if (ordenado == NULL)
+    if (tamanho_vetor_palavras <= 0 || vetor_palavras == NULL)
     {
-        return NULL;
+        return;
     }
+    // Transforma o vetor de palavras em um vetor de PALAVRA_ASSINATURA
 
-    for(int i =0; i < tamanho; i++) {
-        ordenado[i] = vetor[i];
+    PALAVRA_ASSINATURA *palavras;
+    palavras = malloc(sizeof(PALAVRA_ASSINATURA) * tamanho_vetor_palavras);
+
+    if (palavras == NULL)
+    {
+        return;
     }
-
-    qsort(ordenado, tamanho, sizeof(palavra_anagrama), comparar_palavra_anagrama);
-
-    return ordenado;
-}
-
-char ***agrupar_anagramas(int tamanho_vetor_palavras, int tamanho_palavra, char **vetor_palavras)
-{
-
-    // transformar_palavra_em_palavra_anagrama
-    
-    palavra_anagrama *palavras;
-
-    palavras = malloc(sizeof(palavra_anagrama) * tamanho_vetor_palavras);
 
     for (int i = 0; i < tamanho_vetor_palavras; i++)
     {
-        palavra_anagrama aux;
-        
-        aux.palavra = vetor_palavras[i];
-        const char * palavra_ordenada = ordenar_chars(tamanho_palavra, aux.palavra);
-        aux.hash_anagrama = calcular_hash(tamanho_palavra, palavra_ordenada);
-        
-        palavras[i] = aux;
-
+        palavras[i].palavra = vetor_palavras[i];
+        size_t tamanho_palavra = strnlen(vetor_palavras[i], MAX_TAM_PALAVRA);
+        palavras[i].assinatura = ordenar_chars(tamanho_palavra, vetor_palavras[i]);
     }
 
-    // ordernar_por_hash
-    palavras = ordenar_palavra_anagrama(tamanho_vetor_palavras, palavras);
+    // Ordena pela assinatura
 
-    for (int i = 0; i < tamanho_vetor_palavras; i++){
-        printf("%d %s\n", palavras[i].hash_anagrama, palavras[i].palavra);
+    qsort(palavras, tamanho_vetor_palavras, sizeof(PALAVRA_ASSINATURA), comparar_palavra_anagrama);
+
+    for (int i = 0; i < tamanho_vetor_palavras; i++)
+    {
+        printf("%s %s\n", palavras[i].assinatura, palavras[i].palavra);
     }
 
-    // montar_array_agrupado
+    // Monta grupos
 
-    int num = palavras[0].hash_anagrama;
-    int nums_diferentes = 1;
+    int n_grupos_diferentes = 1;
     for (int i = 1; i < tamanho_vetor_palavras; i++)
     {
-        if(palavras[i].hash_anagrama != num) {
-            num = palavras[i].hash_anagrama;
-            nums_diferentes++;
+        if (comparar_palavra_anagrama(&palavras[i], &palavras[i - 1]))
+        {
+            n_grupos_diferentes++;
         }
     }
 
-    char *** grupos = (char ***) malloc(sizeof(char **) * nums_diferentes);
+    GRUPO *grupos = calloc((size_t)n_grupos_diferentes, sizeof(GRUPO));
 
-    num = palavras[0].hash_anagrama;
-    int grupo = 0;
-    int tamanho_grupo = 1;
-    grupos[grupo] = (char **) malloc(sizeof(char *));
-    grupos[grupo][tamanho_grupo - 1] = palavras[0].palavra; 
+    if (grupos == NULL)
+    {
+        for (int i = 0; i < tamanho_vetor_palavras; i++)
+        {
+
+            free(palavras[i].assinatura);
+        }
+        free(palavras);
+        return;
+    }
+
+    int indice_grupo = 0;
+    grupos[indice_grupo].vetor = malloc(sizeof(char *));
+    grupos[indice_grupo].tamanho = 1;
+    grupos[indice_grupo].vetor[0] = palavras[0].palavra;
+
     for (int i = 1; i < tamanho_vetor_palavras; i++)
     {
-        if(palavras[i].hash_anagrama == num) {
-            tamanho_grupo++;
-            char ** temp = realloc(grupos[grupo], tamanho_grupo * sizeof(char *));
-            grupos[grupo] = temp;
-            grupos[grupo][tamanho_grupo - 1] = palavras[i].palavra;
-        } else {
-            grupos[++grupo] = (char **) malloc(sizeof(char *));
-            tamanho_grupo = 1;
-            grupos[grupo][tamanho_grupo - 1] = palavras[i].palavra;
+        if (comparar_palavra_anagrama(&palavras[i], &palavras[i - 1]))
+        {
+            if (++indice_grupo >= n_grupos_diferentes)
+            {
+                break;
+            }
+            grupos[indice_grupo].vetor = malloc(sizeof(char *));
+            grupos[indice_grupo].tamanho = 1;
+            grupos[indice_grupo].vetor[0] = palavras[i].palavra;
+        }
+        else
+        {
+            grupos[indice_grupo].tamanho += 1;
+            char **temp = realloc(grupos[indice_grupo].vetor, grupos[indice_grupo].tamanho * sizeof(char *));
+            if (temp != NULL)
+            {
+                grupos[indice_grupo].vetor = temp;
+                grupos[indice_grupo].vetor[grupos[indice_grupo].tamanho - 1] = palavras[i].palavra;
+            }
         }
     }
 
-    printf("[ ");
-    // Não sei como faria para apresentar isso
-    printf(" ]");
+    // Impressão formatada
+    printf("[");
+    for (int i = 0; i < n_grupos_diferentes; i++)
+    {
+        printf("[");
 
-    return grupos;
+        for (int j = 0; j < grupos[i].tamanho; j++)
+        {
+            printf("\"%s\"", grupos[i].vetor[j]); // NOSONAR
+            if (j < grupos[i].tamanho - 1)
+            {
+                printf(", ");
+            }
+        }
+        printf("]");
+        if (i < n_grupos_diferentes - 1)
+        {
+            printf(", ");
+        }
+    }
+    printf("]\n");
 
+    // Liberação de memória
+
+    // Libera cada string de assinatura e depois o vetor 'palavras'
+    // OBS: NÃO dar free em palavras[i].palavra, pois ele apontam para literais da main
+    for (int i = 0; i < tamanho_vetor_palavras; i++)
+    {
+        free(palavras[i].assinatura);
+    }
+    free(palavras);
+
+    // Libera o vetor interno de cada GRUPO e depois o vetor 'grupos'
+    // OBS: NÃO dar free em grupos[i].vetor[j], pois eles apontam para literais da main)
+    for (int i = 0; i < n_grupos_diferentes; i++)
+    {
+        free(grupos[i].vetor);
+    }
+    free(grupos);
 }
