@@ -7,27 +7,34 @@ typedef struct
     char *assinatura;
 } PALAVRA_ASSINATURA;
 
-typedef struct{
-    char ** vetor;
+#define MAX_TAM_PALAVRA 1024
+
+typedef struct
+{
+    char **vetor;
     int tamanho;
 } GRUPO;
 
+void main_agrupar_anagramas();
+
+void agrupar_anagramas(const int, char **);
+
+PALAVRA_ASSINATURA *converter_para_palavra_assinatura(const int, char **);
+
+char *ordenar_chars(const char *);
+
 int comparar_chars(const void *, const void *);
 
-char *ordenar_chars(size_t, const char *);
+int comparar_palavra_assinatura(const void *, const void *);
 
-int comparar_palavra_anagrama(const void *, const void *);
+int contar_grupos_diferentes(const int, const PALAVRA_ASSINATURA *);
 
-/**
- * Nível Médio: Agrupamento de Anagramas (Group Anagrams)
- * Foco: Manipulação de strings, tabelas hash (dicionários/mapas) e ordenação.
- * Problema: Dada uma lista de strings, agrupe todas as palavras que são anagramas entre si. A ordem dos grupos e das palavras dentro deles não importa.
- * Exemplo:
- * Entrada: ["eat", "tea", "tan", "ate", "nat", "bat"]
- * Saída: [["bat"], ["nat", "tan"], ["ate", "eat", "tea"]]
- * Meta de complexidade: Tente resolver em tempo O(NxKxlogK), onde N é o número de palavras e K é o tamanho máximo de uma palavra. (Bônus: dá para otimizar para O(NxK) usando contagem de frequência de caracteres como chave do hash).
- */
+void preencher_grupos(const int, PALAVRA_ASSINATURA *, const int, GRUPO *);
 
-void agrupar_anagramas(int , char **);
+void mostrar_grupos(const int, const GRUPO *);
+
+void liberar_memoria_palavras_assinaturas(const int, PALAVRA_ASSINATURA *);
+
+void liberar_memoria_grupos(const int, GRUPO *);
 
 #endif

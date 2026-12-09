@@ -4,10 +4,7 @@
 
 int main(int argc, char **argv)
 {
-    char *entrada[] = {"eat", "tea", "tan", "ate", "nat", "bat"};
-    int n = 6;
-
-    agrupar_anagramas(n, entrada);
+    main_agrupar_anagramas();
     
     return EXIT_SUCCESS;
 }
